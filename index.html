@@ -1402,7 +1402,16 @@ bar.style.cssText='display:flex;gap:12px;justify-content:center;margin-top:22px;
 });
 box.appendChild(bar);
 try{const [c,f]=JSON.parse(localStorage.getItem('namoColor')); const i=document.getElementById('namoIcon'); i.style.filter=f; i.style.boxShadow=`0 0 45px ${c},0 0 90px ${c}`; i.style.borderColor=c;}catch(e){}
-
+let namoHome=true;
+document.getElementById('namoIcon').addEventListener('click',()=>{namoHome=false;history.pushState({namo:1},'');});
+window.addEventListener('popstate',()=>{
+  if(!namoHome){
+    namoHome=true;
+    document.querySelectorAll('.open,.active,.show').forEach(e=>{if(e.id!=='namoIconBox')e.classList.remove('open','active','show')});
+    const box=document.getElementById('namoIconBox');
+    if(box){box.style.display='flex';box.style.visibility='visible';box.style.opacity='1';}
+  }
+});
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
