@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head><meta charset="utf-8">
+1<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23ff6a00'/><text x='50' y='68' font-size='48' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>नमो</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>नमो प्लेयर</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF6B00" id="metaThemata:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23FF6B00'/><text y='.88em' x='50%' text-anchor='middle' font-size='70'>🙏</text></svg>"> {
+  <style>
+:root{-accent:#FF6B00;
+  --accent2:#FF9800;
+  --accentDark:#CC2E00;
+  --accentLight:#FFD27D;
+  --bgHome:#1f0d00;
+  --glow:rgba(255,107,0,.78);
+  --soft:rgba(255,107,0,.18);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:#000;color:#fff;font-family:Arial,sans-serif;overflow:hidden;user-select:none}
+
+/* WELCOME PAGE: SIRF EK BUTTON ICON 🙏 + नमो प्लेयर */
+#launcherScreen{
+  position:fixed;inset:0;
+  background:radial-gradient(circle at center,var(--bgHome) 0%,#000 75%);
+  z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;
+}
+#launcherScreen.hidden{display:none}
+#namoIconBox{display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer}
+#namoIcon{
+  width:160px;height:160px;border-radius:34px;
+  background:linear-gradient(145deg,var(--accent2),var(--accent),var(--accentDark));
+  border:4px solid var(--accentLight);
+  box-shadow:0 0 36px var(--glow),inset 0 3px 12px rgba(255,255,255,.5);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .16s ease,box-shadow .16s ease;animation:namoPulse 2s infinite;
+}
+#namoIconBox:active #namoIcon{transform:scale(.92)}
+#namoIcon .emoji{font-size:102px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+#namoTitle{font-size:26px;font-weight:900;color:var(--accent2);letter-spacing:1px;text-shadow:0 2px 10px var(--glow)}
+@keyframes namoPulse{
+  0%,100%{box-shadow:0 0 26px var(--glow),inset 0 3px 12px rgba(255,255,255,.4)}
+  50%{box-shadow:0 0 46px var(--accent),inset 0 3px 14px rgba(255,255,255,.65)}
+}
+@media (orientation: landscape){
+  #namoIcon{width:120px;height:120px;border-radius:26px}
+  #namoIcon .emoji{font-size:74px}
+  #namoTitle{font-size:21px}
+}
+
+/* PLAYER */
+#player{position:fixed;inset:0;width:100%;height:100%;background:#000;overflow:hidden;--bri:1;transition:opacity .28s ease,transform .28s ease}
+#player.minimized{opacity:0;transform:scale(.25);pointer-events:none}
+.ui{transition:opacity .25s ease}
+body.hide-ui .ui{opacity:0;pointer-events:none}
+
+/* TRANSPARENT LOCK (TOP LEFT) & TRANSPARENT ROTATION (TOP RIGHT) */
+.transAlwaysBtn{
+  position:absolute;top:calc(9px + env(safe-area-inset-top));z-index:185;
+  background:transparent !important;border:none !important;box-shadow:none !important;outline:none !important;
+  color:#fff;height:34px;padding:0 4px;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  cursor:pointer;font-size:11px;font-weight:800;
+  filter:drop-shadow(0 1px 4px rgba(0,0,0,.95));
+}
+.transAlwaysBtn svg{width:21px;height:21px;display:block}
+#lockBtn{left:10px}
+#rotBtn{right:56px}
+
+/* SCREEN LOCK SHIELD & COMPLETE HIDE OF OTHER ICONS */
+#lockShield{
+  position:fixed;inset:0;z-index:9990;background:transparent;display:none;touch-action:none;
+}
+body.screen-locked #lockShield{
+  display:block !important;
+}
+body.screen-locked #videoWrap,
+body.screen-locked video{
+  pointer-events:none !important;
+}
+body.screen-locked #topBar,
+body.screen-locked #bottom,
+body.screen-locked #rotBtn,
+body.screen-locked #gestureHud{
+  display:none !important;
+  opacity:0 !important;
+  visibility:hidden !important;
+  pointer-events:none !important;
+}
+body.screen-locked #lockBtn{
+  z-index:9999 !important;
+  pointer-events:auto !important;
+  display:flex !important;
+  opacity:.85 !important;
+  visibility:visible !important;
+  color:#fff;
+  background:transparent !important;
+}
+
+/* TOP BAR */
+#topBar{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 12px 0 46px;background:linear-gradient(to bottom,rgba(0,0,0,.85),transparent);z-index:180}
+#topLeft{display:flex;align-items:center;gap:8px}
+#logo{display:flex;align-items:center;gap:7px;cursor:pointer}
+#logoBadge{width:32px;height:32px;border-radius:9px;border:2px solid var(--accentLight);background:linear-gradient(145deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:18px}
+#logo b{font-size:15px;color:var(--accent);letter-spacing:.4px}
+#logo span{display:block;font-size:9px;color:#7CFC00;letter-spacing:1px}
+#plOpenBtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;padding:5px 10px;border-radius:16px;font-size:12px;font-weight:700;cursor:pointer}
+#topSetBtn{background:transparent;border:none;color:#fff;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 4px rgba(0,0,0,.9))}
+#topSetBtn svg{width:26px;height:26px}
+
+/* NATIVE SMOOTH VIDEO */
+#videoWrap{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;filter:brightness(var(--bri));touch-action:none}
+video{width:100%;height:100%;display:block;object-fit:contain;background:#000;pointer-events:none}
+
+@media (orientation: landscape){ video{object-fit:fill} }
+body.fit-fill video{object-fit:fill !important}
+body.fit-contain video{object-fit:contain !important}
+body.fit-cover video{object-fit:cover !important}
+
+/* MODES */
+body.mode-70mm video{object-fit:cover !important;aspect-ratio:2.35/1;max-height:62vh;border-top:4px solid #222;border-bottom:4px solid #222}
+body.mode-3d video{transform:scaleX(1.03)}
+body.mode-vr video{transform:scale(1.25);object-fit:cover !important}
+body.mode-mirror video{transform:scaleX(-1)}
+body.mode-flip video{transform:scaleY(-1)}
+body.mode-4d #videoWrap{animation:shake .15s infinite}
+@keyframes shake{0%{transform:translate(0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}100%{transform:translate(0)}}
+
+/* GESTURE HUD */
+#gestureHud{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.28);
+  border-radius:16px;padding:12px 20px;min-width:195px;text-align:center;
+  z-index:120;display:none;pointer-events:none;backdrop-filter:blur(6px)
+}
+#gTitle{font-size:18px;font-weight:800;color:#fff}
+#gSub{font-size:12px;color:var(--accentLight);margin-top:4px}
+#gBarWrap{width:100%;height:5px;background:rgba(255,255,255,.25);border-radius:5px;margin-top:8px;overflow:hidden}
+#gBarFill{height:100%;width:50%;background:var(--accent);border-radius:5px}
+
+/* BOTTOM CONTROLS */
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(0,0,0,.85),transparent);z-index:180}
+#seekRow{display:flex;align-items:center;gap:10px;font-size:12px;text-shadow:0 1px 3px #000}
+#seek{flex:1;height:4px;accent-color:var(--accent);cursor:pointer}
+#ctrlGrid{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin-top:8px}
+#centerCtrls{grid-column:2;display:flex;align-items:center;justify-content:center;gap:16px}
+#rightCtrls{grid-column:3;justify-self:end;display:flex;align-items:center}
+.plainIconBtn{
+  background:transparent !important;border:none !important;box-shadow:none !important;outline:none !important;
+  padding:4px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 1px 4px rgba(0,0,0,.95));transition:transform .12s ease;
+}
+.plainIconBtn:active{transform:scale(.86)}
+.plainIconBtn svg{width:26px;height:26px;display:block}
+#playBtn svg{width:34px;height:34px}
+@media (orientation: landscape){
+  #centerCtrls{gap:26px}
+  .plainIconBtn svg{width:28px;height:28px}
+  #playBtn svg{width:36px;height:36px}
+}
+
+/* LEFT DRAWER */
+.drawerBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:550;display:none}
+.drawerBackdrop.open{display:block}
+
+#playlistDrawer{
+  position:fixed;top:0;bottom:0;left:0;width:295px;max-width:85vw;
+  background:rgba(14,14,14,.97);border-right:2px solid var(--accent);z-index:600;
+  transform:translateX(-100%);transition:transform .25s ease;
+  display:flex;flex-direction:column;padding:12px;backdrop-filter:blur(8px);
+}
+#playlistDrawer.open{transform:translateX(0)}
+.drawHead{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid #2e2e2e;gap:6px;flex-shrink:0}
+.drawHead h3{font-size:15px;color:var(--accent2);display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.closeX{background:#262626;border:1px solid #444;color:#fff;width:28px;height:28px;border-radius:50%;font-size:13px;cursor:pointer;flex-shrink:0}
+.plBtns{display:flex;gap:6px;margin:8px 0;flex-shrink:0}
+.sBtn{background:#242424;border:1px solid #444;color:#fff;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer}
+.sBtn.active{background:var(--accent);border-color:var(--accentLight)}
+#folderList{flex:1;overflow-y:auto;padding-right:2px;-webkit-overflow-scrolling:touch}
+
+.plFolderRow{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px;margin-bottom:7px;border-radius:11px;
+  background:#1b1b1b;border:1px solid #2f2f2f;cursor:pointer;
+}
+.plFolderRow:active{border-color:var(--accent);background:var(--soft)}
+.plFolderLeft{display:flex;align-items:center;gap:10px;min-width:0}
+.plFolderName{font-size:13px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plFolderCount{font-size:11px;color:var(--accentLight);margin-top:2px}
+
+.plVideoRow{
+  display:flex;align-items:center;gap:10px;padding:7px;margin-bottom:7px;
+  border-radius:10px;background:#191919;border:1px solid #2c2c2c;cursor:pointer;
+}
+.plVideoRow:active,.plVideoRow.playing{border-color:var(--accent);background:var(--soft)}
+.plThumb{
+  width:76px;height:46px;border-radius:7px;background:#242424;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px;border:1px solid #3a3a3a;position:relative;
+}
+.plThumb img{width:100%;height:100%;object-fit:cover;display:block}
+.plVidMeta{min-width:0;flex:1}
+.plVidName{font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plVidDur{font-size:11px;color:var(--accentLight);margin-top:3px;font-weight:700}
+
+/* SETTINGS 2-INCH SIDE WINDOW */
+#settingsDrawer{
+  position:fixed;top:0;bottom:0;right:0;width:225px;max-width:76vw;
+  background:rgba(14,14,14,.94);border-left:2px solid var(--accent);z-index:600;
+  transform:translateX(100%);transition:transform .25s ease;
+  display:flex;flex-direction:column;padding:9px;backdrop-filter:blur(8px);
+}
+#settingsDrawer.open{transform:translateX(0)}
+#settingsScroll{flex:1;overflow-y:auto;padding-right:2px;-webkit-overflow-scrolling:touch}
+
+@media (orientation: landscape){
+  #settingsDrawer{
+    left:0;right:auto;width:2in;min-width:0;max-width:48vw;
+    border-left:none;border-right:2px solid var(--accent);
+    transform:translateX(-100%);
+  }
+  #settingsDrawer.open{transform:translateX(0)}
+  #playlistDrawer{width:2.5in;max-width:56vw}
+}
+
+.accBtn{
+  width:100%;padding:9px 8px;margin-top:8px;border-radius:10px;
+  border:1px solid #444;background:#1e1e1e;color:#fff;
+  font-size:12px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;text-align:left;
+}
+.accBtn.vid{border-color:var(--accent);background:linear-gradient(135deg,var(--soft),#1a1a1a)}
+.accBtn.aud{border-color:#7CFC00;background:linear-gradient(135deg,#112900,#1a1a1a)}
+.accBody{display:none;background:rgba(24,24,24,.95);border:1px solid #333;border-top:none;border-radius:0 0 10px 10px;padding:8px;margin-bottom:6px}
+.accBody.open{display:block}
+
+.secTitle{font-size:10px;color:#7CFC00;font-weight:800;margin:8px 0 5px;letter-spacing:.4px;text-transform:uppercase}
+.chipGrid{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.chipGrid .sBtn{font-size:10.5px;padding:5px 7px}
+.stackRow{display:flex;flex-direction:column;gap:4px;padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:11px}
+.stackRow .topLbl{display:flex;justify-content:space-between;align-items:center}
+.stackRow input[type=range],.stackRow select{width:100%;padding:4px;border-radius:6px;background:#222;color:#fff;border:1px solid #444;font-size:11px}
+.inlineRow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:11px}
+
+/* COLOR & EXIT POPUPS */
+.smallModalBack{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:700;
+  display:none;align-items:center;justify-content:center;padding:18px;
+}
+.smallModalBack.open{display:flex}
+.smallModal{
+  width:100%;max-width:310px;background:#161616;border:2px solid var(--accent);
+  border-radius:18px;padding:16px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.95);
+}
+.smallModal h3{font-size:16px;color:var(--accentLight);margin-bottom:12px}
+.themeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tBtn{
+  padding:10px;border-radius:12px;border:2px solid #333;color:#fff;
+  font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tBtn.active{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.45)}
+
+#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid var(--accent);padding:7px 14px;border-radius:20px;font-size:12px;z-index:9999;display:none;white-space:nowrap}
+#fileInput,#folderInput,#subInput{display:none}
+</style>
+</head>
+<body class="hd-on">
+
+<!-- WELCOME PAGE: SIRF EK BUTTON ICON 🙏 -->
+<div id="launcherScreen">
+  <div id="namoIconBox" onclick="openWelcomeDrawer()" title="PLAYLIST व फ़ोल्डर खोलें">
+    <div id="namoIcon">
+      <span class="emoji">🙏</span>
+    </div>
+    <div id="namoTitle">नमो प्लेयर</div>
+  </div>
+</div>
+
+<!-- DOUBLE-BUFFERED SVG FILTERS -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none">
+  <defs>
+    <filter id="hdSharpA" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feConvolveMatrix id="sharpMatA" order="3" preserveAlpha="true" kernelMatrix="0 -0.45 0  -0.45 2.8 -0.45  0 -0.45 0"/>
+    </filter>
+    <filter id="hdSharpB" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feConvolveMatrix id="sharpMatB" order="3" preserveAlpha="true" kernelMatrix="0 -0.45 0  -0.45 2.8 -0.45  0 -0.45 0"/>
+    </filter>
+
+    <filter id="anaglyphA" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feConvolveMatrix id="s3dA" in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -0.4 0  -0.4 2.6 -0.4  0 -0.4 0" result="enh"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0.3 0.59 0.11 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="lumRaw"/>
+      <feGaussianBlur in="lumRaw" stdDeviation="10" result="lumDepth"/>
+      <feImage id="domeImgA" preserveAspectRatio="none" x="0%" y="0%" width="100%" height="100%" result="dome"/>
+      <feComposite in="lumDepth" in2="dome" operator="arithmetic" k1="0" k2="0.55" k3="0.45" k4="0" result="depthMap"/>
+      <feDisplacementMap id="dispLA" in="enh" in2="depthMap" scale="-32" xChannelSelector="R" yChannelSelector="G" result="dL"/>
+      <feOffset id="offLA" in="dL" dx="10" dy="0" result="shiftL"/>
+      <feColorMatrix id="matLA" in="shiftL" type="matrix" result="colL" values="0.72 0.23 0.05 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+      <feDisplacementMap id="dispRA" in="enh" in2="depthMap" scale="32" xChannelSelector="R" yChannelSelector="G" result="dR"/>
+      <feOffset id="offRA" in="dR" dx="-10" dy="0" result="shiftR"/>
+      <feColorMatrix id="matRA" in="shiftR" type="matrix" result="colR" values="0 0 0 0 0  0 0.96 0.04 0 0  0 0.04 0.96 0 0  0 0 0 1 0"/>
+      <feComposite in="colL" in2="colR" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>
+    </filter>
+
+    <filter id="anaglyphB" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
+      <feConvolveMatrix id="s3dB" in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -0.4 0  -0.4 2.6 -0.4  0 -0.4 0" result="enh"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0.3 0.59 0.11 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="lumRaw"/>
+      <feGaussianBlur in="lumRaw" stdDeviation="10" result="lumDepth"/>
+      <feImage id="domeImgB" preserveAspectRatio="none" x="0%" y="0%" width="100%" height="100%" result="dome"/>
+      <feComposite in="lumDepth" in2="dome" operator="arithmetic" k1="0" k2="0.55" k3="0.45" k4="0" result="depthMap"/>
+      <feDisplacementMap id="dispLB" in="enh" in2="depthMap" scale="-32" xChannelSelector="R" yChannelSelector="G" result="dL"/>
+      <feOffset id="offLB" in="dL" dx="10" dy="0" result="shiftL"/>
+      <feColorMatrix id="matLB" in="shiftL" type="matrix" result="colL" values="0.72 0.23 0.05 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+      <feDisplacementMap id="dispRB" in="enh" in2="depthMap" scale="32" xChannelSelector="R" yChannelSelector="G" result="dR"/>
+      <feOffset id="offRB" in="dR" dx="-10" dy="0" result="shiftR"/>
+      <feColorMatrix id="matRB" in="shiftR" type="matrix" result="colR" values="0 0 0 0 0  0 0.96 0.04 0 0  0 0.04 0.96 0 0  0 0 0 1 0"/>
+      <feComposite in="colL" in2="colR" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- PLAYER -->
+<div id="player" class="minimized">
+  <div id="videoWrap">
+    <video id="v" playsinline preload="auto"></video>
+  </div>
+
+  <!-- SCREEN LOCK TOUCH SHIELD -->
+  <div id="lockShield"></div>
+
+  <!-- TRANSPARENT LOCK ICON (TOP LEFT CORNER) -->
+  <button class="transAlwaysBtn" id="lockBtn" onclick="toggleScreenLock()" title="Screen Lock">
+    <svg id="lockSvg" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/>
+    </svg>
+  </button>
+
+  <!-- TRANSPARENT ROTATION ICON (SAME PLACE TOP RIGHT) -->
+  <button class="transAlwaysBtn" id="rotBtn" onclick="cycleRotation()" title="Rotation">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/></svg>
+    <span id="rotLabel">Auto</span>
+  </button>
+
+  <!-- GESTURE HUD -->
+  <div id="gestureHud">
+    <div id="gTitle">⏩ +0:15</div>
+    <div id="gSub">01:25 / 09:56</div>
+    <div id="gBarWrap"><div id="gBarFill"></div></div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div id="topBar" class="ui">
+    <div id="topLeft">
+      <div id="logo" onclick="goBackStep()" title="पीछे जाएं">
+        <div id="logoBadge">🙏</div>
+        <div><b>नमो प्लेयर</b><span>70MM • 3D • VR • 4D</span></div>
+      </div>
+      <button id="plOpenBtn" onclick="openWelcomeDrawer()">📂 प्लेलिस्ट</button>
+    </div>
+
+    <button id="topSetBtn" onclick="openSettings()" title="सेटिंग्स">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottom" class="ui">
+    <div id="seekRow">
+      <span id="cur">0:00</span>
+      <input id="seek" type="range" min="0" max="100" step="0.1" value="0">
+      <span id="dur">0:00</span>
+    </div>
+    <div id="ctrlGrid">
+      <div></div>
+      <div id="centerCtrls">
+        <button class="plainIconBtn" onclick="prevVideo()" title="पिछली वीडियो">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="plainIconBtn" onclick="skip(-gestureStep)" title="रिवाइंड">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+        </button>
+        <button class="plainIconBtn" id="playBtn" onclick="togglePlay()" title="प्ले / पाउस">
+          <svg id="playSvg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="plainIconBtn" onclick="skip(gestureStep)" title="फॉरवर्ड">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+        </button>
+        <button class="plainIconBtn" onclick="nextVideo()" title="अगली वीडियो">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+      <div id="rightCtrls">
+        <button class="plainIconBtn" onclick="toggleLandscapeFull()" title="फुल स्क्रीन">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BACKDROP -->
+<div class="drawerBackdrop" id="drawerBackdrop" onclick="closeDrawers()"></div>
+
+<!-- LEFT DRAWER -->
+<div id="playlistDrawer">
+  <div class="drawHead">
+    <h3 id="plHeadTitle">📂 PLAYLIST</h3>
+    <button class="closeX" onclick="closeDrawers()">✕</button>
+  </div>
+  <div class="plBtns">
+    <button class="sBtn active" style="flex:1" onclick="requestAndroidOrWebScan()">📁 फ़ोल्डर चुनें</button>
+    <button class="sBtn" style="flex:1" onclick="openFile()">🎬 फाइल्स चुनें</button>
+  </div>
+  <div id="folderList"></div>
+</div>
+
+<!-- SETTINGS 2-INCH SIDE WINDOW -->
+<div id="settingsDrawer">
+  <div class="drawHead">
+    <h3>⚙️ सेटिंग्स</h3>
+    <button class="closeX" onclick="closeDrawers()">✕</button>
+  </div>
+
+  <div id="settingsScroll">
+    <button class="accBtn" style="border-color:var(--accent)" onclick="openColorPopup()">
+      <span>🎨 Color</span>
+      <span id="curThemeLbl">Orange</span>
+    </button>
+
+    <button class="accBtn vid" onclick="toggleAcc('vidBody','vidArr')">
+      <span>🎬 वीडियो के सारे फंक्शन</span>
+      <span id="vidArr">▾</span>
+    </button>
+    <div class="accBody open" id="vidBody">
+      <div class="secTitle">वीडियो मोड</div>
+      <div class="chipGrid">
+        <button class="sBtn active" id="m_2d" onclick="setMode('2d')">2D</button>
+        <button class="sBtn" id="m_70mm" onclick="setMode('70mm')">70MM</button>
+        <button class="sBtn" id="m_3d" onclick="setMode('3d')">3D 👓</button>
+        <button class="sBtn" id="m_vr" onclick="setMode('vr')">VR 180</button>
+        <button class="sBtn" id="m_vr360" onclick="setMode('vr360')">VR 360</button>
+        <button class="sBtn" id="m_4d" onclick="setMode('4d')">4D 📳</button>
+        <button class="sBtn" id="m_mirror" onclick="setMode('mirror')">🪞 Mirror</button>
+        <button class="sBtn" id="m_flip" onclick="setMode('flip')">🔄 Flip</button>
+      </div>
+
+      <div class="inlineRow">
+        <span>Screen Fit</span>
+        <button class="sBtn" id="fitBtn" onclick="cycleFit()">FIT: FULL</button>
+      </div>
+
+      <div class="secTitle">👓 3D कलर, डेप्थ व Pop-Out</div>
+      <div class="chipGrid">
+        <button class="sBtn active" id="c_rc" onclick="set3DColor('rc')">🔴🔵 Red/Cyan</button>
+        <button class="sBtn" id="c_gm" onclick="set3DColor('gm')">🟢🟣 Green/Mag</button>
+        <button class="sBtn" id="c_ab" onclick="set3DColor('ab')">🟡🔵 Amb/Blue</button>
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>3D Depth</span><b id="d3Val">32</b></div>
+        <input type="range" id="d3Range" min="5" max="60" value="32" oninput="set3DDepth(this.value)">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Pop-Out बाहर</span><b id="popVal">10</b></div>
+        <input type="range" id="popRange" min="0" max="25" value="10" oninput="set3DPop(this.value)">
+      </div>
+      <div class="inlineRow">
+        <span>Eyes Swap (L/R उल्टा)</span>
+        <input type="checkbox" id="d3Swap" onchange="apply3D()">
+      </div>
+
+      <div class="secTitle">✨ HD+ शार्पनेस व कलर</div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Picture Mode</span></div>
+        <select id="hdMode" onchange="setHDMode(this.value)">
+          <option value="ultra" selected>✨ Ultra HD+</option>
+          <option value="cinema">🎬 Cinema HD</option>
+          <option value="off">⚪ Normal</option>
+        </select>
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Sharpness</span><b id="sharpVal">45%</b></div>
+        <input type="range" id="sharpRange" min="0" max="100" value="45" oninput="updateHD()">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Color Boost</span><b id="satVal">125%</b></div>
+        <input type="range" id="satRange" min="70" max="180" value="125" oninput="updateHD()">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Contrast</span><b id="conVal">112%</b></div>
+        <input type="range" id="conRange" min="85" max="145" value="112" oninput="updateHD()">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Brightness</span><b id="briVal">100%</b></div>
+        <input type="range" id="briRange" min="0.3" max="1.8" step="0.05" value="1" oninput="setBrightness(this.value)">
+      </div>
+
+      <div class="secTitle">👆 गेस्टर, स्पीड व सबटाइटल</div>
+      <div class="inlineRow">
+        <span>स्क्रीन गेस्टर ON/OFF</span>
+        <input type="checkbox" id="gesToggle" checked onchange="gesturesEnabled=this.checked;showToast(this.checked?'गेस्टर चालू':'गेस्टर बंद')">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>गेस्टर स्किप (5s-2m)</span><b id="gStepVal">10s</b></div>
+        <input type="range" id="gStepRange" min="5" max="120" step="5" value="10" oninput="setGestureStep(this.value)">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Playback Speed</span></div>
+        <select onchange="setSpeed(this.value)">
+          <option value="0.5">0.5x Slow</option>
+          <option value="1" selected>1.0x Normal</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x Fast</option>
+          <option value="2">2.0x</option>
+        </select>
+      </div>
+      <div class="inlineRow">
+        <span>Subtitles (.VTT)</span>
+        <div>
+          <button class="sBtn" onclick="document.getElementById('subInput').click()">चुनें</button>
+          <input type="checkbox" id="subToggle" checked onchange="toggleSub(this.checked)">
+        </div>
+      </div>
+    </div>
+
+    <button class="accBtn aud" onclick="toggleAcc('audBody','audArr')">
+      <span>🔊 आवाज़ के सारे फंक्शन</span>
+      <span id="audArr">▸</span>
+    </button>
+    <div class="accBody" id="audBody">
+      <div class="stackRow">
+        <div class="topLbl"><span>Volume</span><b id="volVal">100%</b></div>
+        <input type="range" id="volRange" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)">
+      </div>
+      <div class="inlineRow">
+        <span>आवाज़ (Mute)</span>
+        <button class="sBtn" id="muteBtn" onclick="toggleMute()">🔊 चालू</button>
+      </div>
+
+      <div class="secTitle">साउंड इक्वलाइज़र (EQ)</div>
+      <div class="chipGrid">
+        <button class="sBtn active" id="eq_norm" onclick="setSoundPreset('norm')">Normal</button>
+        <button class="sBtn" id="eq_bass" onclick="setSoundPreset('bass')">Bass</button>
+        <button class="sBtn" id="eq_cine" onclick="setSoundPreset('cine')">3D</button>
+        <button class="sBtn" id="eq_voc" onclick="setSoundPreset('voc')">Voice</button>
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Channel Mode</span></div>
+        <select id="sndMode" onchange="updateSound()">
+          <option value="stereo">Stereo / 3D</option>
+          <option value="mono">Mono</option>
+        </select>
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Bass Boost</span><b id="bassVal">0</b></div>
+        <input type="range" id="eqBass" min="-10" max="15" value="0" oninput="updateSound()">
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>Treble</span><b id="trebVal">0</b></div>
+        <input type="range" id="eqTreble" min="-10" max="15" value="0" oninput="updateSound()">
+      </div>
+
+      <div class="secTitle">🎤 A.I. वॉइस व भाषा</div>
+      <div class="inlineRow">
+        <span>बोल के चलाएं</span>
+        <button class="sBtn active" onclick="closeDrawers();startAI()">🎤 माइक</button>
+      </div>
+      <div class="stackRow">
+        <div class="topLbl"><span>भाषा (Language)</span></div>
+        <select onchange="showToast('भाषा: '+this.value)">
+          <option>हिन्दी</option>
+          <option>English</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="secTitle">फाइल व आइकन</div>
+    <div class="chipGrid">
+      <button class="sBtn" style="width:100%" onclick="closeDrawers();openWelcomeDrawer()">📂 प्लेलिस्ट व फ़ोल्डर</button>
+      <button class="sBtn" style="width:100%" onclick="minimizeToWelcome()">🙏 Welcome Page पर जाएं</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5 COLOR POPUP -->
+<div class="smallModalBack" id="colorPopup" onclick="if(event.target===this)closeColorPopup()">
+  <div class="smallModal">
+    <h3>🎨 Color चुनें</h3>
+    <div class="themeGrid">
+      <button class="tBtn" id="th_blue" style="background:#1E88E5" onclick="applyTheme('blue',true)">Blue</button>
+      <button class="tBtn" id="th_red" style="background:#E53935" onclick="applyTheme('red',true)">Red</button>
+      <button class="tBtn" id="th_green" style="background:#2E7D32" onclick="applyTheme('green',true)">Green</button>
+      <button class="tBtn" id="th_orange" style="background:#FF6B00" onclick="applyTheme('orange',true)">Orange</button>
+      <button class="tBtn" id="th_dark" style="background:#2A2A2A;grid-column:span 2" onclick="applyTheme('dark',true)">Dark</button>
+    </div>
+    <button class="sBtn active" style="width:100%;padding:9px" onclick="closeColorPopup()">बंद करें</button>
+  </div>
+</div>
+
+<!-- EXIT CONFIRMATION POPUP -->
+<div class="smallModalBack" id="exitModal">
+  <div class="smallModal">
+    <h3>🙏 नमो प्लेयर</h3>
+    <p style="font-size:14px;color:#ddd;margin-bottom:16px">Kya aap App band karna chahte ho?</p>
+    <div style="display:flex;gap:10px">
+      <button class="sBtn" style="flex:1;padding:10px;background:#D32F2F;border-color:#fff" onclick="confirmExitYes()">Yes</button>
+      <button class="sBtn" style="flex:1;padding:10px" onclick="confirmExitNo()">No</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="fileInput" accept="video/*" multiple onchange="loadFile(event)">
+<input type="file" id="folderInput" webkitdirectory directory multiple onchange="loadFolder(event)">
+<input type="file" id="subInput" accept=".vtt" onchange="loadSub(event)">
+
+<script>
+const launcherScreen = document.getElementById('launcherScreen');
+const player = document.getElementById('player');
+const videoWrap = document.getElementById('videoWrap');
+const v = document.getElementById('v');
+const seek = document.getElementById('seek');
+const playSvg = document.getElementById('playSvg');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const playlistDrawer = document.getElementById('playlistDrawer');
+const settingsDrawer = document.getElementById('settingsDrawer');
+const gestureHud = document.getElementById('gestureHud');
+const lockShield = document.getElementById('lockShield');
+
+let curMode = '2d', cur3DColor = 'rc', cur3DDepth = 32, cur3DPop = 10, fitIndex = 0;
+let gestureStep = 10, currentBri = 1, gesturesEnabled = true;
+let sharpPct = 45, satPct = 125, conPct = 112, hdEnabled = true, filterFlip = false;
+let playlist = [], playIndex = 0;
+let rotState = 'auto', isScreenLocked = false;
+let drawerView = 'folders', activeFolder = '', foldersMap = {};
+
+const VIDEO_EXT = /\.(mp4|mkv|webm|mov|avi|3gp|m4v)$/i;
+const fitModes = [
+  { cls: 'fit-fill', label: 'FIT: FULL', msg: 'Full Screen (Bina Kate)' },
+  { cls: 'fit-contain', label: 'FIT: ORIGINAL', msg: 'Original Size' },
+  { cls: 'fit-cover', label: 'FIT: ZOOM', msg: 'Zoom Crop' }
+];
+let vibTimer = null, toastTimer = null, hideTimer = null, hudTimer = null;
+let audioCtx = null, bassFilter = null, trebleFilter = null;
+
+// --- CAPTURE-PHASE GLOBAL TOUCH BLOCKER WHEN LOCKED ---
+['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup','click','dblclick','contextmenu'].forEach(ev => {
+  document.addEventListener(ev, e => {
+    if (!isScreenLocked) return;
+    if (e.target && e.target.closest && e.target.closest('#lockBtn')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, { capture: true, passive: false });
+  lockShield.addEventListener(ev, e => {
+    if (isScreenLocked) { e.preventDefault(); e.stopPropagation(); }
+  }, { passive: false });
+});
+
+// --- DOUBLE-BUFFERED FILTER ENGINE ---
+function applyVideoFilters() {
+  filterFlip = !filterFlip;
+  const suf = filterFlip ? 'A' : 'B';
+  const sat = (satPct / 100).toFixed(2);
+  const con = (conPct / 100).toFixed(2);
+  const s = +(sharpPct / 100 * 0.85).toFixed(2);
+  const cw = +(1 + 4 * s).toFixed(2);
+  const kMat = `0 ${-s} 0  ${-s} ${cw} ${-s}  0 ${-s} 0`;
+
+  if (curMode === '3d') {
+    const s3d = hdEnabled ? kMat : '0 0 0  0 1 0  0 0 0';
+    document.getElementById('s3d' + suf).setAttribute('kernelMatrix', s3d);
+    const m = ANAGLYPH_MODES[cur3DColor];
+    const swap = document.getElementById('d3Swap').checked ? -1 : 1;
+    const d = cur3DDepth * swap, p = cur3DPop * swap;
+    document.getElementById('dispL' + suf).setAttribute('scale', -d);
+    document.getElementById('dispR' + suf).setAttribute('scale', d);
+    document.getElementById('offL' + suf).setAttribute('dx', p);
+    document.getElementById('offR' + suf).setAttribute('dx', -p);
+    document.getElementById('matL' + suf).setAttribute('values', m.l);
+    document.getElementById('matR' + suf).setAttribute('values', m.r);
+
+    const cssTail = hdEnabled ? ` contrast(${con}) saturate(${sat})` : '';
+    v.style.filter = `url(#anaglyph${suf})${cssTail}`;
+  } else if (hdEnabled) {
+    let f = '';
+    if (sharpPct > 0) {
+      document.getElementById('sharpMat' + suf).setAttribute('kernelMatrix', kMat);
+      f += `url(#hdSharp${suf}) `;
+    }
+    f += `contrast(${con}) saturate(${sat})`;
+    v.style.filter = f;
+  } else {
+    v.style.filter = 'none';
+  }
+}
+
+// --- VIDEO STOP / CLEANUP ON APP EXIT OR BACKGROUND ---
+function stopAllVideo() {
+  clearInterval(vibTimer);
+  try { v.pause(); v.currentTime = 0; v.removeAttribute('src'); v.load(); } catch (e) {}
+  updatePlayIcon(false);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !v.paused) { v.pause(); clearInterval(vibTimer); }
+});
+window.addEventListener('pagehide', stopAllVideo);
+window.addEventListener('beforeunload', stopAllVideo);
+
+// --- 1. COLOR THEME SYSTEM ---
+const THEMES = {
+  blue:   { name:'Blue',   accent:'#1E88E5', accent2:'#42A5F5', dark:'#0D47A1', light:'#90CAF9', bg:'#041633', glow:'rgba(30,136,229,.78)', soft:'rgba(30,136,229,.20)' },
+  red:    { name:'Red',    accent:'#E53935', accent2:'#EF5350', dark:'#8E0000', light:'#FFCDD2', bg:'#2B0505', glow:'rgba(229,57,53,.78)',  soft:'rgba(229,57,53,.20)' },
+  green:  { name:'Green',  accent:'#2E7D32', accent2:'#4CAF50', dark:'#1B5E20', light:'#A5D6A7', bg:'#052208', glow:'rgba(46,125,50,.78)',  soft:'rgba(46,125,50,.22)' },
+  orange: { name:'Orange', accent:'#FF6B00', accent2:'#FF9800', dark:'#CC2E00', light:'#FFD27D', bg:'#1F0D00', glow:'rgba(255,107,0,.78)',  soft:'rgba(255,107,0,.18)' },
+  dark:   { name:'Dark',   accent:'#546E7A', accent2:'#78909C', dark:'#263238', light:'#CFD8DC', bg:'#0D0D0D', glow:'rgba(144,164,174,.55)', soft:'rgba(255,255,255,.12)' }
+};
+
+function applyTheme(key, notify) {
+  const t = THEMES[key] || THEMES.orange;
+  const r = document.documentElement.style;
+  r.setProperty('--accent', t.accent); r.setProperty('--accent2', t.accent2);
+  r.setProperty('--accentDark', t.dark); r.setProperty('--accentLight', t.light);
+  r.setProperty('--bgHome', t.bg); r.setProperty('--glow', t.glow); r.setProperty('--soft', t.soft);
+  
+ var mt=document.getElementById('metaTheme'); if(mt) mt.setAttribute('content',t.accent);
+var cl=document.getElementById('curThemeLbl'); if(cl) cl.textContent=t.name;
+
+  localStorage.setItem('namo_theme', key);
+  document.querySelectorAll('.tBtn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('th_' + key); if (btn) btn.classList.add('active');
+  if (notify) { showToast('🎨 Color: ' + t.name); closeColorPopup(); }
+}
+function openColorPopup() { document.getElementById('colorPopup').classList.add('open'); }
+function closeColorPopup() { document.getElementById('colorPopup').classList.remove('open'); }
+applyTheme(localStorage.getItem('namo_theme') || 'orange', false);
+
+// --- 2. STEP-BY-STEP BACK BUTTON ---
+var viewStack = ['welcome'];
+function currentView() { return viewStack[viewStack.length - 1]; }
+
+function pushView(view) {
+  if (currentView() === view) return;
+  viewStack.push(view);
+  try { history.pushState({ view }, ''); } catch (e) {}
+  syncView();
+}
+
+function syncView() {
+  const view = currentView();
+  if (view === 'player') {
+    drawerBackdrop.classList.remove('open');
+    playlistDrawer.classList.remove('open');
+    settingsDrawer.classList.remove('open');
+    launcherScreen.classList.add('hidden');
+    player.classList.remove('minimized');
+    resetHideTimer();
+} else if (view === 'files' || view ===  'folders') {
+launcherScreen.classList.add('hidden');
+settingsDrawer.classList.remove('open');
+    drawerBackdrop.classList.add('open');
+    playlistDrawer.classList.add('open');
+    drawerView = view;
+    renderDrawerContent();
+  } else {
+    drawerBackdrop.classList.remove('open');
+    playlistDrawer.classList.remove('open');
+    settingsDrawer.classList.remove('open');
+    player.classList.add('minimized');
+    launcherScreen.classList.remove('hidden');
+    if (!v.paused) v.pause();
+    clearInterval(vibTimer);
+  }
+}
+
+function goBackStep() {
+  if (isScreenLocked) return;
+  if (document.getElementById('colorPopup').classList.contains('open')) { closeColorPopup(); return; }
+  if (settingsDrawer.classList.contains('open')) { closeDrawers(); return; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (currentView() === 'player') { if (!v.paused) v.pause(); clearInterval(vibTimer); }
+  if (viewStack.length > 1) { viewStack.pop(); syncView(); }
+  else document.getElementById('exitModal').classList.add('open');
+}
+
+function confirmExitYes() {
+  document.getElementById('exitModal').classList.remove('open');
+  stopAllVideo();
+  if (window.AndroidMedia && window.AndroidMedia.exitApp) window.AndroidMedia.exitApp();
+  else { window.close(); try { history.go(-history.length); } catch (e) {} }
+}
+function confirmExitNo() {
+  document.getElementById('exitModal').classList.remove('open');
+  try { history.pushState({ view: 'welcome' }, ''); } catch (e) {}
+}
+
+window.addEventListener('popstate', () => {
+  if (isScreenLocked) {
+    try { history.pushState({ view: currentView() }, ''); } catch (e) {}
+    return;
+  }
+  goBackStep();
+  if (currentView() === 'welcome') { try { history.pushState({ view: 'welcome' }, ''); } catch (e) {} }
+});
+window.addEventListener('load', () => {
+  try { history.replaceState({ view: 'welcome' }, ''); history.pushState({ view: 'welcome' }, ''); } catch (e) {}
+});
+
+// --- 3. ROTATION & TRANSPARENT LOCK (LEFT CORNER) ---
+function cycleRotation() {
+  if (isScreenLocked) return;
+  const lbl = document.getElementById('rotLabel');
+  if (rotState === 'auto') {
+    rotState = 'portrait'; lbl.textContent = 'Portrait';
+    lockScreenOrientation('portrait'); showToast('📱 Portrait Lock');
+  } else if (rotState === 'portrait') {
+    rotState = 'landscape'; lbl.textContent = 'Land';
+    lockScreenOrientation('landscape'); showToast('📺 Landscape Lock');
+  } else {
+    rotState = 'auto'; lbl.textContent = 'Auto';
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if (window.AndroidMedia && window.AndroidMedia.setOrientation) window.AndroidMedia.setOrientation('auto');
+    showToast('🔄 Auto-Rotate');
+  }
+}
+function lockScreenOrientation(mode) {
+  if (window.AndroidMedia && window.AndroidMedia.setOrientation) window.AndroidMedia.setOrientation(mode);
+  const tryLock = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(mode).catch(() => {}); };
+  const fsEl = document.documentElement;
+  if (!document.fullscreenElement && fsEl.requestFullscreen) fsEl.requestFullscreen({ navigationUI: 'hide' }).then(tryLock).catch(tryLock);
+  else tryLock();
+}
+function toggleScreenLock() {
+  isScreenLocked = !isScreenLocked;
+  document.body.classList.toggle('screen-locked', isScreenLocked);
+  if (isScreenLocked) {
+    closeDrawers();
+    clearTimeout(hideTimer);
+    document.body.classList.add('hide-ui');
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    }
+  } else {
+    document.body.classList.remove('hide-ui');
+    resetHideTimer();
+  }
+  document.getElementById('lockSvg').innerHTML = isScreenLocked
+    ? '<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>'
+    : '<path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/>';
+  showToast(isScreenLocked ? '🔒 Screen Locked' : '🔓 Screen Unlocked');
+}
+
+// --- 4. LEFT DRAWER ---
+function openWelcomeDrawer() {
+  if (isScreenLocked) return;
+  pushView('folders');
+
+  
+  clearTimeout(hideTimer);
+}
+
+const metaQueue = [];
+let metaBusy = false;
+
+function enqueueMeta(item, imgEl, durEl) {
+  if (item.durationStr) durEl.textContent = '⏱ ' + item.durationStr;
+  if (item.thumb) { imgEl.src = item.thumb; imgEl.style.display = 'block'; }
+  if (item.metaDone) return;
+  metaQueue.push({ item, imgEl, durEl });
+  if (!metaBusy) processNextMeta();
+}
+function processNextMeta() {
+  if (!metaQueue.length) { metaBusy = false; return; }
+  metaBusy = true;
+  const { item, imgEl, durEl } = metaQueue.shift();
+  if (item.metaDone || !item.url || !item.url.startsWith('blob:')) {
+    if (item.durationStr) durEl.textContent = '⏱ ' + item.durationStr;
+    if (item.thumb) { imgEl.src = item.thumb; imgEl.style.display = 'block'; }
+    setTimeout(processNextMeta, 10); return;
+  }
+  const tv = document.createElement('video');
+  tv.muted = true; tv.playsInline = true; tv.preload = 'metadata';
+  let finished = false;
+  const done = () => {
+    if (finished) return; finished = true; item.metaDone = true;
+    tv.onloadedmetadata = null; tv.onseeked = null; tv.onerror = null;
+    tv.removeAttribute('src'); tv.load(); setTimeout(processNextMeta, 30);
+  };
+  const timer = setTimeout(done, 4000);
+  tv.onloadedmetadata = () => {
+    if (tv.duration && isFinite(tv.duration)) {
+      item.durationStr = fmtFull(tv.duration);
+      durEl.textContent = '⏱ ' + item.durationStr;
+      try { tv.currentTime = Math.min(1.5, tv.duration / 3); } catch (e) { clearTimeout(timer); done(); }
+    } else { clearTimeout(timer); done(); }
+  };
+  tv.onseeked = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 144; c.height = 88;
+      c.getContext('2d').drawImage(tv, 0, 0, 144, 88);
+      item.thumb = c.toDataURL('image/jpeg', 0.65);
+      imgEl.src = item.thumb; imgEl.style.display = 'block';
+    } catch (e) {}
+    clearTimeout(timer); done();
+  };
+  tv.onerror = () => { clearTimeout(timer); done(); };
+  tv.src = item.url;
+}
+
+function renderDrawerContent() {
+  const listEl = document.getElementById('folderList'), headTitle = document.getElementById('plHeadTitle');
+  listEl.innerHTML = '';
+
+  if (drawerView === 'files' && activeFolder && foldersMap[activeFolder]?.length) {
+    headTitle.innerHTML = `<span style="cursor:pointer" onclick="goBackStep()">⬅</span> 📁 ${activeFolder}`;
+    const items = foldersMap[activeFolder];
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'plVideoRow' + (v.src === item.url ? ' playing' : '');
+      const th = document.createElement('div'); th.className = 'plThumb'; th.textContent = '🎬';
+      const img = document.createElement('img'); img.style.display = 'none'; th.appendChild(img);
+
+      const meta = document.createElement('div'); meta.className = 'plVidMeta';
+      const nameEl = document.createElement('div'); nameEl.className = 'plVidName'; nameEl.textContent = item.name;
+      const durEl = document.createElement('div'); durEl.className = 'plVidDur';
+      durEl.textContent = item.durationStr ? ('⏱ ' + item.durationStr) : '⏱ लोड हो रहा है...';
+      meta.append(nameEl, durEl);
+      row.append(th, meta);
+      enqueueMeta(item, img, durEl);
+
+      row.onclick = () => {
+        playlist = items; playIndex = idx;
+        playFromPlaylist();
+        viewStack = ['welcome', 'folders', 'files', 'player'];
+        try { history.pushState({ view: 'player' }, ''); } catch (e) {}
+        syncView();
+      };
+      listEl.appendChild(row);
+    });
+    return;
+  }
+
+  headTitle.textContent = '📂 PLAYLIST';
+  const names = Object.keys(foldersMap).filter(fn => foldersMap[fn] && foldersMap[fn].length > 0);
+  if (!names.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:24px 10px;color:#bbb;font-size:12.5px;line-height:1.6">ऊपर <b>📁 फ़ोल्डर चुनें</b> दबाएं ताकि फोन के सभी वीडियो फ़ोल्डर यहाँ दिखें।</div>`;
+    return;
+  }
+  names.forEach(fn => {
+    const items = foldersMap[fn];
+    const row = document.createElement('div'); row.className = 'plFolderRow';
+    row.innerHTML = `<div class="plFolderLeft"><span style="font-size:26px">📁</span><div style="min-width:0"><div class="plFolderName">${fn}</div><div class="plFolderCount">${items.length} videos</div></div></div><span style="color:#888">❯</span>`;
+    row.onclick = () => { activeFolder = fn; pushView('files'); };
+    listEl.appendChild(row);
+  });
+}
+
+function openHandleDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('NamoMediaDB', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('handles');
+    req.onsuccess = () => res(req.result); req.onerror = () => rej();
+  });
+}
+async function saveDirHandle(handle) { try { const db = await openHandleDB(); db.transaction('handles','readwrite').objectStore('handles').put(handle,'rootDir'); } catch (e) {} }
+async function scanDirHandle(dirHandle, prefix = '') {
+  for await (const entry of dirHandle.values()) {
+    if (entry.kind === 'directory') await scanDirHandle(entry, prefix ? prefix + ' / ' + entry.name : entry.name);
+    else if (entry.kind === 'file' && VIDEO_EXT.test(entry.name)) {
+      const file = await entry.getFile();
+      const fname = prefix ? prefix.split(' / ').pop() : (dirHandle.name || 'Videos');
+      if (!foldersMap[fname]) foldersMap[fname] = [];
+      foldersMap[fname].push({ name: file.name, url: URL.createObjectURL(file), thumb: '', durationStr: '' });
+    }
+  }
+}
+
+async function requestAndroidOrWebScan() {
+  if (window.AndroidMedia && window.AndroidMedia.requestAllStorage) { window.AndroidMedia.requestAllStorage(); return; }
+  if (window.showDirectoryPicker) {
+    try {
+      const dir = await window.showDirectoryPicker({ mode: 'read' });
+      await saveDirHandle(dir); foldersMap = {};
+      await scanDirHandle(dir, dir.name);
+      drawerView = 'folders'; renderDrawerContent(); showToast('सभी फ़ोल्डर लोड हो गए!'); return;
+    } catch (e) {}
+  }
+  document.getElementById('folderInput').click();
+}
+window.onAndroidMediaScanned = function(jsonStr) { try { foldersMap = JSON.parse(jsonStr); renderDrawerContent(); } catch (e) {} };
+
+(async function autoLoadOnBoot() {
+  if (window.AndroidMedia && window.AndroidMedia.scanAllMedia) window.AndroidMedia.scanAllMedia();
+  else {
+    try {
+      const db = await openHandleDB();
+      const req = db.transaction('handles', 'readonly').objectStore('handles').get('rootDir');
+      req.onsuccess = async () => {
+        const dir = req.result;
+        if (dir && (await dir.queryPermission({ mode: 'read' })) === 'granted') {
+          await scanDirHandle(dir, dir.name); renderDrawerContent();
+        }
+      };
+    } catch (e) {}
+  }
+})();
+
+function loadFolder(e) {
+  const files = [...e.target.files].filter(f => f.type.startsWith('video/') || VIDEO_EXT.test(f.name));
+  if (!files.length) { showToast('कोई वीडियो नहीं मिला'); return; }
+  files.forEach(f => {
+    const parts = (f.webkitRelativePath || '').split('/');
+    const fname = parts.length >= 2 ? parts[parts.length - 2] : 'Videos';
+    if (!foldersMap[fname]) foldersMap[fname] = [];
+    foldersMap[fname].push({ name: f.name, url: URL.createObjectURL(f), thumb: '', durationStr: '' });
+  });
+  drawerView = 'folders'; renderDrawerContent(); showToast(files.length + ' वीडियो जुड़ गए');
+}
+
+function openFile() { document.getElementById('fileInput').click(); }
+function loadFile(e) {
+  const files = [...e.target.files]; if (!files.length) return;
+  const fname = 'Videos';
+  foldersMap[fname] = files.map(f => ({ name: f.name, url: URL.createObjectURL(f), thumb: '', durationStr: '' }));
+  activeFolder = fname; playlist = foldersMap[fname]; playIndex = 0;
+  playFromPlaylist();
+  viewStack = ['welcome', 'folders', 'files', 'player'];
+  try { history.pushState({ view: 'player' }, ''); } catch (e) {}
+  syncView();
+}
+
+function playFromPlaylist() {
+  const item = playlist[playIndex]; if (!item) return;
+  v.src = item.url;
+  v.load();
+  v.play().catch(() => {});
+  showToast('▶ ' + item.name);
+}
+function prevVideo() {
+  if (playlist.length > 1) { playIndex = (playIndex - 1 + playlist.length) % playlist.length; playFromPlaylist(); }
+  else if (v.src) { v.currentTime = 0; v.play().catch(() => {}); }
+}
+function nextVideo() {
+  if (playlist.length > 1) { playIndex = (playIndex + 1) % playlist.length; playFromPlaylist(); }
+  else openWelcomeDrawer();
+}
+function minimizeToWelcome() {
+  stopAllVideo();
+  viewStack = ['welcome'];
+  try { history.pushState({ view: 'welcome' }, ''); } catch (e) {}
+  syncView();
+}
+
+// --- SETTINGS DRAWER ---
+function openSettings() {
+  if (isScreenLocked) return;
+  playlistDrawer.classList.remove('open');
+  drawerBackdrop.classList.add('open');
+  settingsDrawer.classList.add('open');
+  clearTimeout(hideTimer);
+}
+function closeDrawers() {
+  drawerBackdrop.classList.remove('open');
+  playlistDrawer.classList.remove('open');
+  settingsDrawer.classList.remove('open');
+  if (currentView() === 'folders' || currentView() === 'files') {
+    viewStack = [launcherScreen.classList.contains('hidden') ? 'player' : 'welcome'];
+  }
+  resetHideTimer();
+}
+function toggleAcc(bodyId, arrId) {
+  const body = document.getElementById(bodyId), arr = document.getElementById(arrId);
+  arr.textContent = body.classList.toggle('open') ? '▾' : '▸';
+}
+
+// --- BUILD 3D DEPTH DOME ---
+(function buildDepthDome(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d'); ctx.fillStyle = 'rgb(20,128,0)'; ctx.fillRect(0,0,64,64);
+  const g = ctx.createRadialGradient(32,36,4,32,34,36);
+  g.addColorStop(0,'rgb(255,128,0)'); g.addColorStop(0.55,'rgb(185,128,0)'); g.addColorStop(1,'rgb(20,128,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
+  const url = c.toDataURL('image/png');
+  document.getElementById('domeImgA')?.setAttribute
+  document.getElementById('domeImgB')?.setAttribute
+})();
+
+// --- TOUCH GESTURES ---
+let gActive = false, activePtrId = null, gType = null, gStartX = 0, gStartY = 0, gStartBri = 1, gStartVol = 1, gDeltaSec = 0;
+let lastTapTime = 0, tapTimer = null;
+
+function showHUD(title, sub, pct) {
+  if (isScreenLocked) return;
+  document.getElementById('gTitle').textContent = title;
+  document.getElementById('gSub').textContent = sub;
+  document.getElementById('gBarFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  gestureHud.style.display = 'block';
+  clearTimeout(hudTimer); hudTimer = setTimeout(() => { gestureHud.style.display = 'none'; }, 950);
+}
+
+videoWrap.addEventListener('pointerdown', e => {
+  if (isScreenLocked || drawerBackdrop.classList.contains('open')) return;
+  activePtrId = e.pointerId;
+  try { videoWrap.setPointerCapture(e.pointerId); } catch (err) {}
+  gActive = true; gType = null; gStartX = e.clientX; gStartY = e.clientY;
+  gStartBri = currentBri; gStartVol = v.volume; gDeltaSec = 0;
+});
+
+videoWrap.addEventListener('pointermove', e => {
+  if (!gActive || e.pointerId !== activePtrId || isScreenLocked) return;
+  const dx = e.clientX - gStartX, dy = e.clientY - gStartY;
+  if (gesturesEnabled && !gType && Math.hypot(dx, dy) > 10) {
+    gType = Math.abs(dx) > Math.abs(dy) ? 'timeline' : (gStartX < window.innerWidth / 2 ? 'bri' : 'vol');
+  }
+  if (gType === 'timeline' && v.duration) {
+    const dir = dx >= 0 ? 1 : -1, norm = Math.min(1, Math.abs(dx) / (window.innerWidth * 0.72));
+    const sec = Math.round(5 + norm * 115); gDeltaSec = dir * sec;
+    const target = Math.max(0, Math.min(v.duration, v.currentTime + gDeltaSec));
+    showHUD((gDeltaSec >= 0 ? '⏩ +' : '⏪ -') + fmt(Math.abs(gDeltaSec)), fmt(target) + ' / ' + fmt(v.duration), (sec / 120) * 100);
+  } else if (gType === 'bri') {
+    const newBri = Math.max(0.3, Math.min(1.8, gStartBri - (dy / 200)));
+    setBrightness(newBri);
+    showHUD('☀️ Brightness', Math.round(newBri * 100) + '%', ((newBri - 0.3) / 1.5) * 100);
+  } else if (gType === 'vol') {
+    const newVol = Math.max(0, Math.min(1, gStartVol - (dy / 200)));
+    setVolume(newVol);
+    showHUD('🔊 Volume', Math.round(newVol * 100) + '%', newVol * 100);
+  }
+});
+
+videoWrap.addEventListener('pointerup', e => {
+  if (!gActive || e.pointerId !== activePtrId || isScreenLocked) return;
+  gActive = false; activePtrId = null;
+  try { videoWrap.releasePointerCapture(e.pointerId); } catch (err) {}
+
+  if (gType === 'timeline' && v.duration && gDeltaSec !== 0) {
+    v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + gDeltaSec));
+    resetHideTimer(); return;
+  }
+  if (gType) return;
+  const now = Date.now();
+  if (gesturesEnabled && now - lastTapTime < 280) {
+    clearTimeout(tapTimer); lastTapTime = 0;
+    skip(e.clientX >= window.innerWidth / 2 ? gestureStep : -gestureStep);
+  } else {
+    lastTapTime = now;
+    tapTimer = setTimeout(() => { toggleUI(); }, 285);
+  }
+});
+videoWrap.addEventListener('pointercancel', e => {
+  if (e.pointerId === activePtrId) { gActive = false; gType = null; activePtrId = null; }
+});
+
+function setGestureStep(val) {
+  gestureStep = parseInt(val, 10);
+  document.getElementById('gStepVal').textContent = gestureStep >= 60 ? fmt(gestureStep) : gestureStep + 's';
+  document.getElementById('gStepRange').value = gestureStep;
+}
+function setBrightness(val) {
+  currentBri = parseFloat(val);
+  player.style.setProperty('--bri', currentBri);
+  document.getElementById('briRange').value = currentBri;
+  document.getElementById('briVal').textContent = Math.round(currentBri * 100) + '%';
+}
+function setVolume(val) {
+  const num = parseFloat(val);
+  v.volume = num; if (num > 0 && v.muted) v.muted = false;
+  document.getElementById('volRange').value = num;
+  document.getElementById('volVal').textContent = Math.round(num * 100) + '%';
+  document.getElementById('muteBtn').textContent = v.muted ? '🔇 म्यूट' : '🔊 चालू';
+}
+function toggleMute() {
+  v.muted = !v.muted;
+  document.getElementById('muteBtn').textContent = v.muted ? '🔇 म्यूट' : '🔊 चालू';
+  showToast(v.muted ? 'आवाज़ बंद' : 'आवाज़ चालू');
+}
+
+// --- PLAYBACK ---
+function updatePlayIcon(isPlaying) {
+  playSvg.innerHTML = isPlaying ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+}
+function togglePlay() {
+  if (isScreenLocked) return;
+  if (!v.src) { openWelcomeDrawer(); return; }
+  if (v.paused) v.play().catch(() => {}); else v.pause();
+  resetHideTimer();
+}
+v.addEventListener('play', () => { updatePlayIcon(true); resetHideTimer(); });
+v.addEventListener('pause', () => { updatePlayIcon(false); clearTimeout(hideTimer); if (!isScreenLocked) document.body.classList.remove('hide-ui'); });
+v.addEventListener('ended', () => { if (playlist.length > 1) nextVideo(); else { updatePlayIcon(false); if (!isScreenLocked) document.body.classList.remove('hide-ui'); } });
+
+function skip(s) {
+  if (!v.duration || isScreenLocked) return;
+  v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + s));
+  const label = Math.abs(s) >= 60 ? fmt(Math.abs(s)) : Math.abs(s) + 's';
+  showHUD(s > 0 ? '⏩ +' + label : '⏪ -' + label, fmt(v.currentTime) + ' / ' + fmt(v.duration), (v.currentTime / v.duration) * 100);
+  resetHideTimer();
+}
+function resetHideTimer() {
+  clearTimeout(hideTimer);
+  const busy = drawerBackdrop.classList.contains('open') || player.classList.contains('minimized');
+  if (!v.paused && !busy && !isScreenLocked) hideTimer = setTimeout(() => document.body.classList.add('hide-ui'), 2800);
+}
+function toggleUI() {
+  if (isScreenLocked) return;
+  document.body.classList.toggle('hide-ui');
+  if (!document.body.classList.contains('hide-ui')) resetHideTimer();
+}
+function cycleFit() {
+  fitIndex = (fitIndex + 1) % fitModes.length;
+  document.body.classList.remove('fit-fill', 'fit-contain', 'fit-cover');
+  document.body.classList.add(fitModes[fitIndex].cls);
+  document.getElementById('fitBtn').textContent = fitModes[fitIndex].label;
+  showToast(fitModes[fitIndex].msg);
+}
+function toggleLandscapeFull() {
+  if (isScreenLocked) return;
+  const fsEl = document.documentElement;
+  if (!document.fullscreenElement) {
+    const req = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(fsEl, { navigationUI: 'hide' })).then(() => {
+        if (rotState === 'auto' && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        document.body.classList.remove('fit-contain', 'fit-cover'); document.body.classList.add('fit-fill');
+        fitIndex = 0; document.getElementById('fitBtn').textContent = 'FIT: FULL';
+        showToast('Full Screen ON'); resetHideTimer();
+      }).catch(() => {});
+    }
+  } else {
+    document.exitFullscreen().catch(() => {});
+    if (rotState === 'auto' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    document.body.classList.remove('fit-fill', 'fit-contain', 'fit-cover');
+    showToast('Full Screen OFF');
+  }
+}
+
+// --- 3D & HD SHARPNESS / COLOR BOOST ---
+const ANAGLYPH_MODES = {
+  rc: { name: 'Red / Cyan', l: '0.72 0.23 0.05 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', r: '0 0 0 0 0  0 0.96 0.04 0 0  0 0.04 0.96 0 0  0 0 0 1 0' },
+  gm: { name: 'Green / Magenta', l: '0 0 0 0 0  0.15 0.78 0.07 0 0  0 0 0 0 0  0 0 0 1 0', r: '0.96 0.04 0 0 0  0 0 0 0 0  0.04 0 0.96 0 0  0 0 0 1 0' },
+  ab: { name: 'Amber / Blue', l: '0.96 0.04 0 0 0  0.04 0.94 0.02 0 0  0 0 0 0 0  0 0 0 1 0', r: '0 0 0 0 0  0 0 0 0 0  0.08 0.17 0.75 0 0  0 0 0 1 0' }
+};
+function apply3D() { applyVideoFilters(); }
+function set3DColor(c) {
+  cur3DColor = c;
+  ['c_rc','c_gm','c_ab'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('c_' + c).classList.add('active');
+  if (curMode !== '3d') setMode('3d'); else applyVideoFilters();
+  showToast('3D Color: ' + ANAGLYPH_MODES[c].name);
+}
+function set3DDepth(val) { cur3DDepth = parseInt(val, 10); document.getElementById('d3Val').textContent = cur3DDepth; if (curMode !== '3d') setMode('3d'); else applyVideoFilters(); }
+function set3DPop(val) { cur3DPop = parseInt(val, 10); document.getElementById('popVal').textContent = cur3DPop; if (curMode !== '3d') setMode('3d'); else applyVideoFilters(); }
+
+function setHDMode(mode) {
+  if (mode === 'off') {
+    hdEnabled = false; document.body.classList.remove('hd-on');
+    applyVideoFilters(); showToast('Normal Picture'); return;
+  }
+  hdEnabled = true; document.body.classList.add('hd-on');
+  if (mode === 'ultra') {
+    document.getElementById('sharpRange').value = 55;
+    document.getElementById('satRange').value = 128;
+    document.getElementById('conRange').value = 114;
+    showToast('✨ Ultra HD+ ON');
+  } else {
+    document.getElementById('sharpRange').value = 30;
+    document.getElementById('satRange').value = 112;
+    document.getElementById('conRange').value = 108;
+    showToast('🎬 Cinema HD ON');
+  }
+  updateHD();
+}
+
+function updateHD() {
+  sharpPct = parseInt(document.getElementById('sharpRange').value, 10);
+  satPct = parseInt(document.getElementById('satRange').value, 10);
+  conPct = parseInt(document.getElementById('conRange').value, 10);
+  document.getElementById('sharpVal').textContent = sharpPct + '%';
+  document.getElementById('satVal').textContent = satPct + '%';
+  document.getElementById('conVal').textContent = conPct + '%';
+  applyVideoFilters();
+}
+
+function setMode(m) {
+  curMode = m;
+  document.body.classList.remove('mode-70mm','mode-3d','mode-vr','mode-4d','mode-mirror','mode-flip');
+  v.style.transform = ''; clearInterval(vibTimer);
+  ['m_2d','m_70mm','m_3d','m_vr','m_vr360','m_4d','m_mirror','m_flip'].forEach(id => document.getElementById(id).classList.remove('active'));
+  const el = document.getElementById('m_' + m); if (el) el.classList.add('active');
+  if (m === '70mm') { document.body.classList.add('mode-70mm'); showToast('70mm ON'); }
+  else if (m === '3d') { document.body.classList.add('mode-3d'); showToast('3D Pop-Out ON'); }
+  else if (m === 'vr' || m === 'vr360') { document.body.classList.add('mode-vr'); showToast(m === 'vr360' ? 'VR 360° Gyro ON' : 'VR 180° ON'); }
+  else if (m === '4d') {
+    document.body.classList.add('mode-4d');
+    if (navigator.vibrate) { navigator.vibrate([120,60,120]); vibTimer = setInterval(() => { if (!v.paused) navigator.vibrate(80); }, 1500); }
+    showToast('4D + Vibration ON');
+  }
+  else if (m === 'mirror') { document.body.classList.add('mode-mirror'); showToast('Mirror ON'); }
+  else if (m === 'flip') { document.body.classList.add('mode-flip'); showToast('Flip ON'); }
+  else showToast('2D Normal');
+  applyVideoFilters();
+}
+function setSpeed(s) { v.playbackRate = parseFloat(s); showToast('Speed: ' + s + 'x'); }
+
+// --- SOUND EQ ---
+function initAudio() {
+  if (audioCtx || !v.src.startsWith('blob:')) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC();
+    const src = audioCtx.createMediaElementSource(v);
+    bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = 'lowshelf'; bassFilter.frequency.value = 200;
+    trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = 'highshelf'; trebleFilter.frequency.value = 3000;
+    src.connect(bassFilter).connect(trebleFilter).connect(audioCtx.destination);
+  } catch (e) {}
+}
+function setSoundPreset(p) {
+  ['eq_norm','eq_bass','eq_cine','eq_voc'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('eq_' + p).classList.add('active');
+  const map = { norm:[0,0], bass:[12,2], cine:[8,6], voc:[-2,10] };
+  document.getElementById('eqBass').value = map[p][0]; document.getElementById('eqTreble').value = map[p][1];
+  updateSound();
+}
+function updateSound() {
+  const b = document.getElementById('eqBass').value, t = document.getElementById('eqTreble').value;
+  document.getElementById('bassVal').textContent = b; document.getElementById('trebVal').textContent = t;
+  if (!v.src.startsWith('blob:')) { showToast('EQ सिर्फ Local फाइल पर चलेगा'); return; }
+  initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (bassFilter && trebleFilter) {
+    bassFilter.gain.value = b; trebleFilter.gain.value = t;
+    audioCtx.destination.channelCount = document.getElementById('sndMode').value === 'mono' ? 1 : 2;
+  }
+}
+
+function loadSub(e) {
+  const f = e.target.files[0]; if (!f) return;
+  v.querySelectorAll('track').forEach(t => t.remove());
+  const track = document.createElement('track');
+  track.kind = 'subtitles'; track.label = 'Custom'; track.default = true;
+  track.src = URL.createObjectURL(f); v.appendChild(track);
+  track.track.mode = 'showing'; showToast('Subtitle: ' + f.name);
+}
+function toggleSub(on) { if (v.textTracks[0]) v.textTracks[0].mode = on ? 'showing' : 'hidden'; showToast(on ? 'Subtitles ON' : 'Subtitles OFF'); }
+
+v.addEventListener('timeupdate', () => {
+  if (v.duration) {
+    seek.value = (v.currentTime / v.duration) * 100;
+    document.getElementById('cur').textContent = fmtFull(v.currentTime);
+    document.getElementById('dur').textContent = fmtFull(v.duration);
+  }
+});
+seek.addEventListener('input', () => { if (v.duration) v.currentTime = (seek.value / 100) * v.duration; resetHideTimer(); });
+
+function fmt(s) { const m = Math.floor(s / 60), ss = Math.floor(s % 60); return m + ':' + (ss < 10 ? '0' : '') + ss; }
+function fmtFull(sec) {
+  sec = Math.floor(sec || 0);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const mm = h > 0 && m < 10 ? '0' + m : m;
+  const ss = s < 10 ? '0' + s : s;
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function showToast(t) { const e = document.getElementById('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => e.style.display = 'none', 1200); }
+
+window.addEventListener('deviceorientation', e => {
+  if (curMode === 'vr360') v.style.transform = `scale(1.3) translate(${(e.gamma || 0) * 0.6}px, ${(e.beta || 0) * 0.3}px)`;
+});
+
+function startAI() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showToast('Voice Support Nahi Hai'); return; }
+  const r = new SR(); r.lang = 'hi-IN';
+  r.onresult = e => {
+    const t = e.results[0][0].transcript.toLowerCase();
+    if (t.includes('chalao') || t.includes('play')) { if (v.paused) togglePlay(); }
+    else if (t.includes('ruk') || t.includes('pause') || t.includes('band')) { if (!v.paused) togglePlay(); }
+    else if (t.includes('full')) toggleLandscapeFull();
+    else if (t.includes('70')) setMode('70mm');
+    else if (t.includes('3d')) setMode('3d');
+    else if (t.includes('vr')) setMode('vr');
+    else if (t.includes('4d')) setMode('4d');
+    else if (t.includes('normal') || t.includes('2d')) setMode('2d');
+    else if (t.includes('aage')) skip(gestureStep);
+    else if (t.includes('peeche')) skip(-gestureStep);
+    else if (t.includes('next') || t.includes('agla')) nextVideo();
+    else if (t.includes('pichla') || t.includes('prev')) prevVideo();
+    showToast('A.I. सुना: ' + t);
+  };
+  r.start(); showToast('🎤 बोलो... Play, Ruk, Full, 70mm, 3D, VR, 4D');
+}
+
+updateHD();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
