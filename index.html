@@ -1407,10 +1407,16 @@ document.getElementById('namoIcon').addEventListener('click',()=>{namoHome=false
 window.addEventListener('popstate',()=>{
   if(!namoHome){
     namoHome=true;
-    document.querySelectorAll('.open,.active,.show').forEach(e=>{if(e.id!=='namoIconBox')e.classList.remove('open','active','show')});
-    const box=document.getElementById('namoIconBox');
-    if(box){box.style.display='flex';box.style.visibility='visible';box.style.opacity='1';}
+    setTimeout(()=>{
+      document.querySelectorAll('div').forEach(e=>{
+        if(e.textContent.includes('Kya aap App band')&&e.children.length<6)e.style.display='none';
+      });
+      document.querySelectorAll('.open,.active,.show').forEach(e=>{if(e.id!=='namoIconBox')e.classList.remove('open','active','show')});
+      const box=document.getElementById('namoIconBox');
+      if(box){box.style.display='flex';box.style.visibility='visible';box.style.opacity='1';}
+    },50);
   }
+});
 });
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
