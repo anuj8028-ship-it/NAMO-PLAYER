@@ -1402,8 +1402,13 @@ bar.style.cssText='display:flex;gap:12px;justify-content:center;margin-top:22px;
 });
 box.appendChild(bar);
 try{const [c,f]=JSON.parse(localStorage.getItem('namoColor')); const i=document.getElementById('namoIcon'); i.style.filter=f; i.style.boxShadow=`0 0 45px ${c},0 0 90px ${c}`; i.style.borderColor=c;}catch(e){}
-window.namoHome=true;
-document.getElementById('namoIcon').addEventListener('click',function(){window.namoHome=false;history.pushState({namo:1},'');});
+window.namoHome=true;window.namoSnap=null;
+document.getElementById('namoIcon').addEventListener('click',function(){
+  if(window.namoHome){
+    window.namoSnap=Array.from(document.body.children).map(function(e){return e.style.display;});
+    window.namoHome=false;history.pushState({namo:1},'');
+  }
+},true);
 window.addEventListener('popstate',function(){
   if(!window.namoHome){
     window.namoHome=true;
@@ -1411,8 +1416,7 @@ window.addEventListener('popstate',function(){
       document.querySelectorAll('div').forEach(function(e){
         if(e.textContent.indexOf('Kya aap App band')>-1&&e.children.length<6)e.style.display='none';
       });
-      var b2=document.getElementById('namoIconBox');
-      if(b2){b2.style.display='flex';b2.style.visibility='visible';b2.style.opacity='1';}
+      if(window.namoSnap)Array.from(document.body.children).forEach(function(e,i){e.style.display=window.namoSnap[i];});
     },50);
   }
 });
