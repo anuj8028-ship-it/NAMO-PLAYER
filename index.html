@@ -1427,5 +1427,86 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 </script>
-</body>
+<script>
+/* NAMO FAST + MORE FILES UPDATE */
+(function(){
+const st=document.createElement('style');
+st.textContent='.plVideoRow,.plFolderRow{content-visibility:auto;contain-intrinsic-size:62px}';
+document.head.appendChild(st);
+
+const fi=document.getElementById('fileInput');
+fi.multiple=true;
+fi.accept='video/*,audio/*,.mp4,.mkv,.webm,.mov,.avi,.3gp,.m4v,.ts,.mp3,.m4a,.wav,.ogg,.flac,.aac';
+const fo=document.getElementById('folderInput');
+fo.multiple=true;
+
+const MEDIA=/\.(mp4|mkv|webm|mov|avi|3gp|m4v|ts|mp3|m4a|wav|ogg|flac|aac)$/i;
+const seen=new Set();
+function addFiles(files,folderOf){
+  let added=0;
+  for(const f of files){
+    if(!(f.type.startsWith('video/')||f.type.startsWith('audio/')||MEDIA.test(f.name)))continue;
+    const key=f.name+'|'+f.size+'|'+f.lastModified;
+    if(seen.has(key))continue;
+    seen.add(key);
+    const fname=folderOf(f);
+    if(!foldersMap[fname])foldersMap[fname]=[];
+    foldersMap[fname].push({name:f.name,file:f,url:'',thumb:'',durationStr:'',key:key});
+    added++;
+  }
+  for(const k in foldersMap)foldersMap[k].sort((a,b)=>a.name.localeCompare(b.name,'hi',{numeric:true}));
+  return added;
+}
+
+window.loadFile=function(e){
+  const n=addFiles([...e.target.files],()=>'Videos');
+  e.target.value='';
+  if(!n){showToast('नई File नहीं मिली');return;}
+  activeFolder='Videos';drawerView='files';
+  viewStack=['welcome','folders','files'];
+  try{history.pushState({view:'files'},'');}catch(err){}
+  syncView();showToast(n+' File जुड़ गईं, कुल '+foldersMap['Videos'].length);
+};
+
+window.loadFolder=function(e){
+  const n=addFiles([...e.target.files],f=>{
+    const p=(f.webkitRelativePath||'').split('/');
+    return p.length>=2?p[p.length-2]:'Videos';
+  });
+  e.target.value='';
+  drawerView='folders';renderDrawerContent();
+  showToast(n?n+' File जुड़ गईं':'नई File नहीं मिली');
+};
+
+const oldPlay=window.playFromPlaylist;
+window.playFromPlaylist=function(){
+  const item=playlist[playIndex];
+  if(item&&!item.url&&item.file)item.url=URL.createObjectURL(item.file);
+  oldPlay();
+};
+
+/* Photo sirf dikhne par bane, isliye tez */
+const oldEnqueue=window.enqueueMeta;
+const pending=new WeakMap();
+const io=new IntersectionObserver(es=>{
+  for(const en of es){
+    if(!en.isIntersecting)continue;
+    io.unobserve(en.target);
+    const d=pending.get(en.target);
+    if(!d)continue;
+    if(!d.item.url&&d.item.file)d.item.url=URL.createObjectURL(d.item.file);
+    oldEnqueue(d.item,d.imgEl,d.durEl);
+  }
+},{root:document.getElementById('folderList'),rootMargin:'200px'});
+
+window.enqueueMeta=function(item,imgEl,durEl){
+  if(item.thumb){imgEl.src=item.thumb;imgEl.style.display='block';}
+  if(item.durationStr)durEl.textContent='⏱ '+item.durationStr;
+  if(item.metaDone)return;
+  const row=imgEl.closest('.plVideoRow')||imgEl;
+  pending.set(row,{item:item,imgEl:imgEl,durEl:durEl});
+  io.observe(row);
+};
+})();
+</script></body>
 </html>
